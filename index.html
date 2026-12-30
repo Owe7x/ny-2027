@@ -53,9 +53,9 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .window .big{font-size:72px;line-height:1.1}
 .window canvas{pointer-events:auto;position:absolute;inset:0;touch-action:none;transition:opacity .5s;cursor:grab}
 .cards{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-.sock{aspect-ratio:1/1.15;border-radius:12px;background:var(--pine2);display:grid;place-items:center;padding:4px}
-.sock svg{width:100%;opacity:0;transition:opacity .2s}
-.sock.open{background:#fff}.sock.open svg{opacity:1}.sock.pair{background:#f3e3bd}
+.ball{aspect-ratio:1/1.15;border-radius:12px;background:var(--pine2);display:grid;place-items:center;padding:4px}
+.ball svg{width:100%;opacity:0;transition:opacity .2s}
+.ball.open{background:#fff}.ball.open svg{opacity:1}.ball.pair{background:#f3e3bd}
 .canvas{display:block;width:100%;border-radius:12px;touch-action:manipulation}
 .canvas text{font:700 18px system-ui,sans-serif;fill:#2b2a26;pointer-events:none}
 .opts .tube{border:2px solid #2b2a26;font-weight:700}.opts .tube[aria-pressed=true]{outline:4px solid var(--pine2);outline-offset:2px}
@@ -79,9 +79,10 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 const CODE = '0710';
 const INTRO = {
   title: 'Соня, привет!',
-  text: ['Заколка была только началом. Остальные подарки спрятались, и найти их можешь только ты.',
-         'На каждом подарке есть цифра. Вводи её здесь и получай следующую подсказку.'],
-  ask: 'Какая цифра на записке?'
+  text: ['Первый подарок уже у тебя. Остальные спрятались, и найти их можешь только ты.',
+         'На каждом есть цифра. Вводи её здесь и получай следующую подсказку.',
+         'Только чур не открывать! Сначала собери все подарки, а потом откроешь их разом.'],
+  ask: 'Какая цифра на первом подарке?'
 };
 // STEPS[i] показывается после того, как введена цифра подарка номер i+1
 const STEPS = [
@@ -89,30 +90,31 @@ const STEPS = [
     text: 'Стекло замёрзло, и за ним ничего не видно. Протри его пальцем.', window: ['🎁', 'Подарок рядом!'],
     riddle: 'Далеко ходить не надо', hint: 'Он в этой же машине. Прямо перед тобой есть место, где лежит всё на свете, кроме перчаток.',
     direct: 'Бардачок перед пассажирским сиденьем.' },
-  { title: 'Ноги спасены!', game: 'socks',
-    text: 'Но в корзине бардак: носки потеряли друг друга. Открывай по два и собери все пары.',
-    riddle: 'Теперь домой, в зал', hint: 'Там есть дверцы, за которыми живёт куча наших вещей. Одна из них сегодня новенькая.',
+  { title: 'Вторая есть!', game: 'balls',
+    text: 'Ёлочные шарики перепутались. Открывай по два и собери все пары.',
+    riddle: 'Теперь домой, в зал', hint: 'Там есть дверцы, за которыми живёт куча наших вещей. Сегодня среди них прячется кое-что для тебя.',
     direct: 'Шкаф в зале. Открывай и смотри внимательно.' },
-  { title: 'Пора творить!', game: 'paint',
-    text: 'Тренировка перед настоящей картиной. Выбери краску и закрась места с её номером.',
-    riddle: 'Узнаёшь, кого ты нарисовала?', hint: 'Обычно она крутит, шумит и ворует носки. Но сегодня сама кое-что отдаст. Загляни к ней внутрь.',
+  { title: 'Осталась одна цифра!', game: 'paint',
+    text: 'Здесь спрятан рисунок. Выбери краску и закрась места с её номером.',
+    riddle: 'Узнаёшь, кого ты нарисовала?', hint: 'Обычно она крутит, шумит и иногда прыгает. Но сегодня сама кое-что отдаст. Загляни к ней внутрь.',
     direct: 'Стиральная машина. Только не включай!' }
 ];
 const HUG = {
-  title: 'Форма на 1 января получена!',
+  title: 'Все цифры собраны!',
   text: 'Все огоньки горят, но сейф замёрз и открывается только от тепла. Обними меня и держи кнопку 10 секунд. Отпускать нельзя ни кнопку, ни меня.',
   button: 'Держи и обнимай', sec: 10
 };
 const SAFE = {
   title: 'Осталось ввести код',
-  text: 'Сейф оттаял. Набери все четыре цифры по порядку, и откроется последний подарок.',
+  text: 'Сейф оттаял. Набери все четыре цифры по порядку, и откроется последняя подсказка.',
   hint: 'Посмотри на гирлянду сверху и набери цифры слева направо.'
 };
 const FINAL = {
   title: 'Узнаёшь это число?',
   text: ['7 октября мы увиделись в первый раз. С этого дня всё и началось.',
          'Спасибо, что ты у меня есть. С Новым годом, Соня!'],
-  riddle: 'Играем в «горячо-холодно»', hint: 'Последний подарок спрятан в квартире. Ходи и ищи, а я буду говорить, теплее или холоднее.'
+  riddle: 'Играем в «горячо-холодно»', hint: 'Последний подарок спрятан в квартире. Ходи и ищи, а я буду говорить, теплее или холоднее.',
+  open: 'Нашла? Теперь неси все подарки в одно место и открывай!'
 };
 /* ===== дальше логика ===== */
 const KEY='sonya-quest', app=document.getElementById('app'), bulbs=document.getElementById('bulbs');
@@ -159,7 +161,7 @@ function intro(){
   const c=el('section','card');c.append(el('h1','',INTRO.title));
   INTRO.text.forEach(t=>c.append(el('p','',t)));
   const r=el('div','riddle');r.append(el('b','',INTRO.ask));c.append(r);show(c);
-  keypad(c,1,accept(0),'Не та. Проверь записку от заколки');
+  keypad(c,1,accept(0),'Не та. Проверь бирку подарка №1');
 }
 function step(i){
   const s=STEPS[i],c=el('section','card'),box=el('div','game');
@@ -195,25 +197,25 @@ const GAMES={
     cv.onpointerdown=e=>{p=null;try{cv.setPointerCapture(e.pointerId)}catch(_){}line(e)};
     cv.onpointermove=e=>{if(p)line(e)};cv.onpointerup=cv.onpointercancel=()=>{p=null;test()};
   },
-  socks(box,win){
+  balls(box,win){
     const kinds=[['полоски','#b3392f','M0 14H60M0 26H60M0 38H60M0 50H60'],['горошек','#1c6b5a',null],['клетка','#d08a12','M0 16H60M0 32H60M0 48H60M16 0V60M28 0V60M42 0V60'],['ёлочка','#3f5fa8','M0 18L15 8L30 18L45 8L60 18M0 32L15 22L30 32L45 22L60 32M0 46L15 36L30 46L45 36L60 46']];
     const deck=[0,1,2,3,0,1,2,3];for(let i=7;i;i--){const j=Math.random()*(i+1)|0;[deck[i],deck[j]]=[deck[j],deck[i]]}
     const grid=el('div','cards');let first=null,lock=false,left=4;
     deck.forEach((k,i)=>{
-      const b=btn('sock','',()=>{
+      const b=btn('ball','',()=>{
         if(lock||b.classList.contains('open'))return;
         b.classList.add('open');b.setAttribute('aria-label',kinds[k][0]);
         if(!first){first=b;return}
         const a=first;first=null;
         if(a.dataset.k===b.dataset.k){a.classList.add('pair');b.classList.add('pair');if(!--left)win();return}
-        lock=true;setTimeout(()=>{for(const q of [a,b]){q.classList.remove('open');q.setAttribute('aria-label','Закрытый носок')}lock=false},800);
+        lock=true;setTimeout(()=>{for(const q of [a,b]){q.classList.remove('open');q.setAttribute('aria-label','Закрытый шарик')}lock=false},800);
       });
-      b.dataset.k=k;b.setAttribute('aria-label','Закрытый носок');
-      const v=svg('svg',{viewBox:'0 0 60 60'}),id='sk'+i,cp=svg('clipPath',{id}),d='M14 5H32V28L49 39A8 8 0 0 1 42 54L19 43Q14 40 14 34Z';
+      b.dataset.k=k;b.setAttribute('aria-label','Закрытый шарик');
+      const v=svg('svg',{viewBox:'0 0 60 60'}),id='bl'+i,cp=svg('clipPath',{id}),d='M24 4H36V10A22 22 0 1 1 24 10Z';
       cp.append(svg('path',{d}));v.append(cp,svg('path',{d,fill:kinds[k][1]}));
       const g=svg('g',{'clip-path':`url(#${id})`});
       if(kinds[k][2])g.append(svg('path',{d:kinds[k][2],stroke:'#fff','stroke-width':3.5,fill:'none'}));
-      else for(const [x,y] of [[19,12],[28,18],[19,25],[28,31],[20,37],[36,37],[31,45],[44,45]])g.append(svg('circle',{cx:x,cy:y,r:2.8,fill:'#fff'}));
+      else for(const [x,y] of [[30,19],[19,25],[41,25],[30,31],[17,37],[43,37],[24,45],[36,45]])g.append(svg('circle',{cx:x,cy:y,r:2.8,fill:'#fff'}));
       v.append(g);b.append(v);grid.append(b)});
     box.append(grid);
   },
@@ -265,7 +267,7 @@ function safe(){
 function final(){
   const c=el('section','card');c.append(el('div','code',CODE.slice(0,2)+'.'+CODE.slice(2)),el('h1','',FINAL.title));
   FINAL.text.forEach(t=>c.append(el('p','',t)));
-  c.append(riddle(FINAL),btn('main','Ещё салют!',()=>burst(220)));show(c);
+  c.append(riddle(FINAL),el('p','direct',FINAL.open),btn('main','Ещё салют!',()=>burst(220)));show(c);
 }
 function render(){n===0?intro():n<4?step(n-1):n===4?(solved?safe():hug()):final()}
 // Для проверки: в конец ссылки #reset (начать заново) или #1…#5 (перейти к этапу)
